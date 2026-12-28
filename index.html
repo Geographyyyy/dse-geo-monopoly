@@ -70,6 +70,26 @@
     .dice-rolling {
       animation: dice-shake 0.35s infinite;
     }
+    .q-opt-btn.locked {
+      background: #fef3c7 !important;
+      border-color: #d97706 !important;
+      box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.35);
+      transform: scale(1.02);
+    }
+    @keyframes turn-pop {
+      0% { transform: scale(0.6); opacity: 0; }
+      14% { transform: scale(1.06); opacity: 1; }
+      24% { transform: scale(1); opacity: 1; }
+      82% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(0.96); opacity: 0; }
+    }
+    #turnOverlay.show .turn-card { animation: turn-pop 1.6s ease forwards; }
+    .countdown-urgent { animation: pulse-ring 0.5s infinite; }
+    kbd {
+      display: inline-block; min-width: 1.6em; padding: 0.1em 0.45em; border-radius: 0.4em;
+      border: 1px solid #cbd5e1; border-bottom-width: 3px; background: #f8fafc;
+      font-family: ui-monospace, monospace; font-size: 0.8em; font-weight: 800; text-align: center; color: #0f172a;
+    }
     .glass-panel {
       background: #ffffff;
       border: 1px solid #e2dfd6;
@@ -88,7 +108,7 @@
           DSE 地理大富翁
           <span id="activeTopicBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">全部課題綜合</span>
         </h1>
-        <p class="text-[11px] text-slate-500">5 組 × 4 人 · 領地數量決勝 · 智能避重擲骰（重複即重擲）· 不設補答</p>
+        <p class="text-[11px] text-slate-500">5 組 × 4 人 · 領地數量決勝 · 智能避重擲骰 · 答錯可搶答補刀 · <kbd>空白鍵</kbd> 一鍵推進</p>
       </div>
     </div>
 
@@ -111,7 +131,19 @@
     </div>
 
     <!-- Right Action Buttons -->
-    <div class="flex items-center gap-1.5">
+    <div class="flex flex-wrap items-center gap-1.5">
+      <label class="px-2 py-1 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-900 flex items-center gap-1" title="每題作答倒數（全組討論時間）">⏱️ 每題
+        <select id="qTimeSelect" class="bg-transparent font-black focus:outline-none cursor-pointer">
+          <option value="20">20 秒</option>
+          <option value="30" selected>30 秒</option>
+          <option value="45">45 秒</option>
+          <option value="60">60 秒</option>
+          <option value="0">不限</option>
+        </select>
+      </label>
+      <button id="undoTurnBtn" class="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-slate-800 text-xs font-bold transition" title="撳錯？還原到今個回合開始時（快捷鍵 U）">↩️ 重做回合</button>
+      <button id="fullscreenBtn" class="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-slate-800 text-xs font-bold transition" title="投影全螢幕（快捷鍵 F）">⛶ 全螢幕</button>
+      <button id="shortcutHelpBtn" class="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-slate-800 text-xs font-bold transition">⌨️ 快捷鍵</button>
       <button id="openTopicSelectBtn" class="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-slate-800 text-xs font-bold transition">📚 選擇課題</button>
       <button id="openTokenPickerTopBtn" class="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-slate-800 text-xs font-bold transition">🎭 揀棋子</button>
       <button id="soundToggleBtn" class="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-xs font-bold text-slate-700 transition">🔊 音效開</button>
@@ -132,7 +164,7 @@
         </div>
         <div id="teamList" class="flex flex-col gap-2 flex-1"></div>
         <div class="mt-2.5 pt-2.5 border-t border-stone-200 text-[11px] text-slate-600 space-y-1">
-          <div>🚩 <strong class="text-slate-800">決勝規則：</strong>不計分數，以佔領領地總數決勝（不設補答，節奏明快）。</div>
+          <div>🚩 <strong class="text-slate-800">決勝規則：</strong>不計分數，以佔領領地總數決勝；答錯時其他組可<strong class="text-violet-700">舉手搶答補刀</strong>，全班要時刻留心！</div>
           <div>🎯 <strong class="text-slate-800">智能防重複：</strong>擲骰自動優先引導至無人領地，踩中重複領地馬上重擲！</div>
           <div>🔀 <strong class="text-slate-800">分岔路口：</strong>行經交錯路口可自由揀路線，配合機會／陷阱卡爭奪版圖。</div>
         </div>
@@ -190,6 +222,14 @@
         <span class="text-[11px] text-amber-700 font-bold shrink-0">建議開啟</span>
       </label>
 
+      <div id="resumeBar" class="hidden flex-wrap items-center justify-between gap-2 px-3.5 py-3 rounded-2xl bg-teal-50 border-2 border-teal-500">
+        <span id="resumeText" class="text-xs sm:text-sm font-bold text-teal-900"></span>
+        <div class="flex gap-2">
+          <button id="resumeGameBtn" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs sm:text-sm font-black shadow-sm transition">▶️ 繼續上次遊戲</button>
+          <button id="discardSaveBtn" class="px-3 py-2 rounded-xl bg-white hover:bg-stone-100 border border-stone-300 text-slate-700 text-xs font-bold transition">開新局</button>
+        </div>
+      </div>
+
       <div id="topicGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
 
       <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-stone-200">
@@ -214,7 +254,10 @@
           <span id="qMetaBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-stone-100 text-slate-700 border border-stone-200"></span>
           <span id="qModeBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200"></span>
         </div>
-        <div id="qActiveTeamPill" class="px-3 py-1 rounded-full text-xs font-extrabold text-white shadow"></div>
+        <div class="flex items-center gap-2">
+          <div id="qCountdown" class="hidden px-3 py-1 rounded-full text-sm sm:text-base font-black font-mono bg-slate-800 text-white shadow"></div>
+          <div id="qActiveTeamPill" class="px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold text-white shadow"></div>
+        </div>
       </div>
 
       <div id="qContentGrid" class="grid grid-cols-1 gap-4 items-start">
@@ -228,6 +271,12 @@
       </div>
 
       <div id="qOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+      <!-- Lock & Reveal bar -->
+      <div id="qRevealBar" class="hidden flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-amber-50 border-2 border-amber-300">
+        <span id="qRevealText" class="text-sm sm:text-base font-extrabold text-amber-900"></span>
+        <button id="qRevealBtn" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-black text-sm sm:text-base shadow transition">🥁 揭曉答案 <kbd>空白鍵</kbd></button>
+      </div>
 
       <!-- All-Class Challenge Panel -->
       <div id="allClassPanel" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-4 flex-col gap-3">
@@ -245,9 +294,13 @@
 
       <div id="qFooter" class="hidden flex-col gap-3 pt-3 border-t border-stone-200">
         <div id="qResultBanner" class="px-4 py-2.5 rounded-xl font-extrabold text-sm sm:text-base"></div>
+        <div id="stealPanel" class="hidden flex-col gap-2 px-4 py-3 rounded-2xl bg-violet-50 border-2 border-violet-300">
+          <div class="text-sm sm:text-base font-black text-violet-900">⚡ 搶答補刀！邊組最快舉手？撳組名，該組答啱即搶走呢塊地（答案仍未公佈）</div>
+          <div id="stealTeamBtns" class="flex flex-wrap gap-2"></div>
+        </div>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <button id="toggleExpBtn" class="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-slate-800 font-bold text-sm transition">📖 顯示詳細解說</button>
-          <button id="qCloseBtn" class="px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-black text-sm sm:text-base shadow-md transition">繼續 ➡️</button>
+          <button id="qCloseBtn" class="px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-black text-sm sm:text-base shadow-md transition">繼續 ➡️ <kbd>空白鍵</kbd></button>
         </div>
         <div id="qExplanationBox" class="hidden bg-stone-50 border border-stone-200 rounded-2xl p-4 text-sm text-slate-800 leading-relaxed"></div>
       </div>
@@ -353,6 +406,35 @@
     </div>
   </div>
 
+  <!-- Turn Announcement Overlay -->
+  <div id="turnOverlay" class="fixed inset-0 z-[60] pointer-events-none hidden items-center justify-center">
+    <div id="turnOverlayCard" class="turn-card px-10 py-6 sm:px-16 sm:py-8 rounded-3xl text-white text-center shadow-2xl border-4 border-white">
+      <div id="turnOverlayEmoji" class="text-6xl sm:text-7xl"></div>
+      <div id="turnOverlayTitle" class="text-3xl sm:text-5xl font-black mt-2"></div>
+      <div id="turnOverlaySub" class="text-sm sm:text-lg font-bold mt-2 opacity-90"></div>
+    </div>
+  </div>
+
+  <!-- Shortcut Help Modal -->
+  <div id="shortcutModal" class="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-3">
+      <h3 class="text-lg font-black text-slate-900">⌨️ 老師快捷鍵（支援簡報翻頁筆）</h3>
+      <div class="text-sm text-slate-700 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 items-center">
+        <span><kbd>空白鍵</kbd> <kbd>Enter</kbd> <kbd>→</kbd></span><span><strong>一鍵推進</strong>：擲骰 → 揭曉答案 → 繼續 → 確認卡效果（翻頁筆「下一頁」亦得）</span>
+        <span><kbd>A</kbd>–<kbd>D</kbd> / <kbd>1</kbd>–<kbd>4</kbd></span><span>答題時鎖定學生講出嘅選項（未揭曉前可改）</span>
+        <span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></span><span>踩中敵方領地時：1 挑機搶地／2 避開重擲／3 地主開護盾</span>
+        <span><kbd>R</kbd></span><span>全球峰會：揭曉答案</span>
+        <span><kbd>E</kbd></span><span>顯示／隱藏詳細解說</span>
+        <span><kbd>Z</kbd></span><span>放大題目附圖</span>
+        <span><kbd>U</kbd></span><span>撳錯？重做本回合</span>
+        <span><kbd>F</kbd></span><span>全螢幕投影</span>
+        <span><kbd>?</kbd></span><span>打開呢個說明</span>
+      </div>
+      <p class="text-xs text-slate-500">💾 遊戲進度會自動儲存，電腦瞓覺或誤撳重新整理都可以喺開局畫面「繼續上次遊戲」。</p>
+      <button id="closeShortcutBtn" class="self-end px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-sm">知道了</button>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // 👇【老師設定區】貼上 Google 試算表「發佈到網絡 (.csv)」網址，以後每次開網頁即自動同步更新！
@@ -396,6 +478,10 @@
         wrong() { playTone(220, 0.16, 'sawtooth', 0.1, 0); playTone(160, 0.28, 'sawtooth', 0.1, 0.14); },
         chance() { playTone(440, 0.1, 'triangle', 0.12, 0); playTone(587, 0.12, 'triangle', 0.12, 0.09); playTone(880, 0.2, 'triangle', 0.12, 0.18); },
         trap() { playTone(310, 0.14, 'sawtooth', 0.1, 0); playTone(230, 0.16, 'sawtooth', 0.1, 0.12); playTone(150, 0.28, 'sawtooth', 0.1, 0.24); },
+        tick() { playTone(1000, 0.04, 'square', 0.05); },
+        buzzer() { playTone(196, 0.55, 'square', 0.09); playTone(147, 0.55, 'square', 0.06, 0.02); },
+        drum() { for (let i = 0; i < 9; i++) playTone(130 + i * 14, 0.05, 'triangle', 0.09, i * 0.065); },
+        turn() { playTone(587, 0.1, 'triangle', 0.1, 0); playTone(784, 0.16, 'triangle', 0.1, 0.1); },
         win() { [523, 659, 784, 1046].forEach((f, i) => playTone(f, 0.22, 'triangle', 0.15, i * 0.12)); }
       };
     })();
@@ -699,7 +785,15 @@
       timerInterval: null,
       logs: ['🎉 歡迎來到《DSE 地理大富翁》領地爭奪版！不計分數，佔領最多地理區位即勝！'],
       activeQuestionCtx: null,
-      pendingChallengeNode: null
+      pendingChallengeNode: null,
+      qTimeLimit: 30,         // per-question countdown (0 = off)
+      qTimeLeft: 0,
+      qTimerInterval: null,
+      lockedOption: null,     // option index locked but not yet revealed
+      revealing: false,
+      turnSnapshots: [],      // undo stack (one per turn start)
+      gameStarted: false,
+      _freeClaimEndsTurn: false
     };
 
     // ============== Helpers ==============
@@ -769,6 +863,149 @@
       else cancelBtn.classList.add('hidden');
     }
 
+    // ============== Classroom Flow Toolkit ==============
+    const SAVE_KEY = 'dse_geo_monopoly_save_v1';
+
+    function isOpen(id) {
+      const m = document.getElementById(id);
+      return !!m && !m.classList.contains('hidden');
+    }
+
+    function showTurnOverlay(emoji, title, sub, color) {
+      const o = document.getElementById('turnOverlay');
+      const card = document.getElementById('turnOverlayCard');
+      card.style.background = color;
+      document.getElementById('turnOverlayEmoji').textContent = emoji;
+      document.getElementById('turnOverlayTitle').textContent = title;
+      document.getElementById('turnOverlaySub').textContent = sub;
+      o.classList.remove('hidden', 'show');
+      o.classList.add('flex');
+      void card.offsetWidth; // restart animation
+      o.classList.add('show');
+      clearTimeout(o._t);
+      o._t = setTimeout(() => { o.classList.add('hidden'); o.classList.remove('flex', 'show'); }, 1600);
+    }
+
+    function stopQCountdown() {
+      clearInterval(state.qTimerInterval);
+      state.qTimerInterval = null;
+    }
+
+    function startQCountdown(seconds) {
+      stopQCountdown();
+      const el = document.getElementById('qCountdown');
+      if (!seconds) { el.classList.add('hidden'); return; }
+      state.qTimeLeft = seconds;
+      el.classList.remove('hidden');
+      const paint = () => {
+        el.textContent = state.qTimeLeft > 0 ? `⏱️ ${state.qTimeLeft}` : '⏰ 時間到！';
+        el.className = `px-3 py-1 rounded-full text-sm sm:text-base font-black font-mono text-white shadow ${state.qTimeLeft <= 5 ? 'bg-rose-600 countdown-urgent' : 'bg-slate-800'}`;
+      };
+      paint();
+      state.qTimerInterval = setInterval(() => {
+        state.qTimeLeft -= 1;
+        if (state.qTimeLeft <= 0) {
+          state.qTimeLeft = 0;
+          paint();
+          stopQCountdown();
+          Sound.buzzer();
+          showToast('⏰ 時間到！請組長即刻講出答案');
+          return;
+        }
+        if (state.qTimeLeft <= 5) Sound.tick();
+        paint();
+      }, 1000);
+    }
+
+    function snapshotGame() {
+      return JSON.parse(JSON.stringify({
+        teams: state.teams, owners: state.owners, currentTeamIdx: state.currentTeamIdx,
+        round: state.round, logs: state.logs
+      }));
+    }
+    function snapKey(snap) {
+      return JSON.stringify({ teams: snap.teams, owners: snap.owners, currentTeamIdx: snap.currentTeamIdx, round: snap.round });
+    }
+    function applySnapshot(snap) {
+      const copy = JSON.parse(JSON.stringify(snap));
+      state.teams = copy.teams;
+      state.owners = copy.owners;
+      state.currentTeamIdx = copy.currentTeamIdx;
+      state.round = copy.round;
+      state.logs = copy.logs || state.logs;
+    }
+    function saveGame() {
+      if (!state.gameStarted) return;
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+          ...snapshotGame(),
+          selectedTopics: state.selectedTopics,
+          timerSeconds: state.timerSeconds,
+          qTimeLimit: state.qTimeLimit,
+          savedAt: Date.now()
+        }));
+      } catch (e) {}
+    }
+    function loadSave() {
+      try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; }
+    }
+    function clearSave() {
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    }
+    function pushTurnSnapshot() {
+      state.turnSnapshots.push(snapshotGame());
+      if (state.turnSnapshots.length > 40) state.turnSnapshots.shift();
+      saveGame();
+    }
+
+    function resetTransientUi() {
+      ['questionModal', 'eventModal', 'challengeModal', 'zoomModal'].forEach(closeModal);
+      stopQCountdown();
+      state.isMoving = false;
+      state.pendingSteps = 0;
+      state.branchChoices = [];
+      state.freeClaimMode = false;
+      state._freeClaimEndsTurn = false;
+      state.extraTurnPending = false;
+      state.autoRerollCount = 0;
+      state.activeQuestionCtx = null;
+      state.lockedOption = null;
+      state.revealing = false;
+      setBanner('');
+    }
+
+    function undoTurn() {
+      if (state.isMoving && state.branchChoices.length === 0) { showToast('棋子行緊，請等一等再重做'); return; }
+      const snaps = state.turnSnapshots;
+      if (snaps.length === 0) { showToast('暫時冇可以重做嘅回合'); return; }
+      let target = snaps[snaps.length - 1];
+      if (snapKey(target) === snapKey(snapshotGame()) && snaps.length > 1) {
+        snaps.pop();
+        target = snaps[snaps.length - 1];
+      }
+      const who = target.teams[target.currentTeamIdx];
+      if (!confirm(`↩️ 確定還原到「第 ${target.round} 回合 · ${who.name}」開始擲骰前嘅狀態？`)) return;
+      resetTransientUi();
+      applySnapshot(target);
+      document.getElementById('roundDisplay').textContent = `${state.round} / ${state.maxRounds}`;
+      addLog(`↩️ 老師重做：返回 ${who.name} 回合開始`);
+      renderTeams();
+      renderBoard();
+      saveGame();
+      showToast(`↩️ 已還原，輪到 ${who.name} 重新擲骰`);
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+
+    function announceCurrentTeam(sub = '按「空白鍵」或翻頁筆擲骰') {
+      const t = state.teams[state.currentTeamIdx];
+      Sound.turn();
+      showTurnOverlay(t.token, `輪到 ${t.name}！`, sub, t.color);
+    }
+
     // ============== Render Functions ==============
     function renderTeams() {
       const list = document.getElementById('teamList');
@@ -819,6 +1056,7 @@
           startFreeClaimMode(tid);
         });
       });
+      saveGame();
     }
 
     function renderBoard() {
@@ -928,7 +1166,7 @@
           <div class="flex flex-col items-start gap-1.5">
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black text-white flex items-center gap-1" style="background:${cur.color}"><span>${cur.token}</span><span>${cur.name}</span></span>
             <button id="rollDiceBtn" ${(state.isMoving || state.branchChoices.length > 0 || state.freeClaimMode) ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-black text-xs sm:text-sm shadow-md transition active:scale-95 disabled:opacity-40">
-              ${state.pendingSteps > 0 ? `尚餘 ${state.pendingSteps} 步` : '擲骰行棋！'}
+              ${state.pendingSteps > 0 ? `尚餘 ${state.pendingSteps} 步` : '擲骰行棋！<span class="block text-[10px] font-bold opacity-80">空白鍵 / 翻頁筆</span>'}
             </button>
           </div>
         `;
@@ -1250,13 +1488,21 @@
       const unclaimed = NODES.filter(n => n.type === 'land' && state.owners[n.id] === undefined);
       if (unclaimed.length === 0) {
         showToast('地圖上所有 19 塊領地已經全部被佔領！');
-        return;
+        return false;
       }
       state.freeClaimMode = true;
       state._freeClaimTeamId = teamId;
       const t = state.teams[teamId];
       setBanner(`🚩 ${t.name} 使用「免費插旗券」！請點擊地圖上任何黃色閃爍嘅無人領地直接佔領：`, true);
       renderBoard();
+      return true;
+    }
+
+    function endFreeClaimTurnIfNeeded() {
+      if (state._freeClaimEndsTurn) {
+        state._freeClaimEndsTurn = false;
+        finishCurrentTurn();
+      }
     }
 
     function executeFreeClaim(nodeId) {
@@ -1273,6 +1519,7 @@
       renderTeams();
       renderBoard();
       checkAllLandsClaimed();
+      endFreeClaimTurnIfNeeded();
     }
 
     // ============== Question Modal & Steal Flow ==============
@@ -1325,9 +1572,9 @@
       const letters = ['A', 'B', 'C', 'D'];
       q.options.forEach((opt, i) => {
         const btn = document.createElement('button');
-        btn.className = 'q-opt-btn text-left p-3.5 sm:p-4 rounded-2xl bg-stone-50 hover:bg-stone-100 border-2 border-stone-200 text-slate-900 font-bold text-sm sm:text-base transition flex items-start gap-3';
+        btn.className = 'q-opt-btn text-left p-3.5 sm:p-4 rounded-2xl bg-stone-50 hover:bg-stone-100 border-2 border-stone-200 text-slate-900 font-bold text-sm sm:text-base lg:text-lg transition flex items-start gap-3';
         btn.innerHTML = `<span class="w-7 h-7 rounded-lg bg-white text-teal-800 border border-stone-300 flex items-center justify-center shrink-0 font-black">${letters[i]}</span><span>${opt}</span>`;
-        btn.addEventListener('click', () => handleOptionClick(i, btn));
+        btn.addEventListener('click', () => lockOption(i));
         optBox.appendChild(btn);
       });
 
@@ -1336,6 +1583,10 @@
       document.getElementById('qFooter').classList.remove('flex');
       document.getElementById('qExplanationBox').classList.add('hidden');
       document.getElementById('qExplanationBox').textContent = q.explanation;
+      hideRevealBar();
+      hideStealPanel();
+      state.lockedOption = null;
+      state.revealing = false;
 
       const acPanel = document.getElementById('allClassPanel');
       const acPreview = document.getElementById('allClassAnsPreview');
@@ -1362,6 +1613,90 @@
       }
 
       openModal('questionModal');
+      startQCountdown(state.qTimeLimit);
+    }
+
+    function hideRevealBar() {
+      const bar = document.getElementById('qRevealBar');
+      bar.classList.add('hidden');
+      bar.classList.remove('flex');
+    }
+    function hideStealPanel() {
+      const p = document.getElementById('stealPanel');
+      p.classList.add('hidden');
+      p.classList.remove('flex');
+    }
+
+    // Step 1: teacher locks the option the team shouts out (can still change)
+    function lockOption(idx) {
+      const ctx = state.activeQuestionCtx;
+      if (!ctx || ctx.answered || ctx.mode === 'allclass' || state.revealing) return;
+      const btns = document.querySelectorAll('.q-opt-btn');
+      const btn = btns[idx];
+      if (!btn || btn.disabled) return;
+      btns.forEach(b => b.classList.remove('locked'));
+      btn.classList.add('locked');
+      state.lockedOption = idx;
+      const bar = document.getElementById('qRevealBar');
+      bar.classList.remove('hidden');
+      bar.classList.add('flex');
+      document.getElementById('qRevealText').textContent =
+        `🔒 ${state.teams[ctx.answeringTeamId].name} 鎖定答案 (${'ABCD'[idx]})！其他組估吓啱唔啱？`;
+      Sound.step();
+    }
+
+    // Step 2: drum-roll reveal
+    function revealLockedOption() {
+      const ctx = state.activeQuestionCtx;
+      if (!ctx || ctx.answered || state.lockedOption === null || state.revealing) return;
+      const idx = state.lockedOption;
+      const btn = document.querySelectorAll('.q-opt-btn')[idx];
+      state.revealing = true;
+      hideRevealBar();
+      stopQCountdown();
+      Sound.drum();
+      setTimeout(() => {
+        state.revealing = false;
+        state.lockedOption = null;
+        btn.classList.remove('locked');
+        handleOptionClick(idx, btn);
+      }, 650);
+    }
+
+    function showStealPanel(ctx) {
+      const wrap = document.getElementById('stealTeamBtns');
+      wrap.innerHTML = '';
+      state.teams.filter(t => t.id !== ctx.answeringTeamId).forEach(t => {
+        const b = document.createElement('button');
+        b.className = 'px-4 py-2 rounded-xl text-white font-black text-sm sm:text-base shadow transition active:scale-95 hover:brightness-110';
+        b.style.background = t.color;
+        b.textContent = `${t.token} ${t.name}`;
+        b.addEventListener('click', () => startSteal(t.id));
+        wrap.appendChild(b);
+      });
+      const p = document.getElementById('stealPanel');
+      p.classList.remove('hidden');
+      p.classList.add('flex');
+    }
+
+    function startSteal(teamId) {
+      const ctx = state.activeQuestionCtx;
+      if (!ctx || ctx.inStealMode) return;
+      const team = state.teams[teamId];
+      ctx.inStealMode = true;
+      ctx.answered = false;
+      ctx.answeringTeamId = teamId;
+      hideStealPanel();
+      document.getElementById('qFooter').classList.add('hidden');
+      document.getElementById('qFooter').classList.remove('flex');
+      document.querySelectorAll('.q-opt-btn').forEach(b => { if (!b.dataset.wrong) b.disabled = false; });
+      const pill = document.getElementById('qActiveTeamPill');
+      pill.textContent = `⚡ ${team.name} 搶答`;
+      pill.style.background = team.color;
+      document.getElementById('qModeBadge').textContent = '⚡ 搶答補刀';
+      Sound.branch();
+      addLog(`⚡ ${team.name} 舉手搶答「${ctx.node.name}」！`);
+      startQCountdown(state.qTimeLimit ? 15 : 0);
     }
 
     function handleOptionClick(idx, btnEl) {
@@ -1392,6 +1727,7 @@
       } else {
         Sound.wrong();
         btnEl.disabled = true;
+        btnEl.dataset.wrong = '1';
         btnEl.classList.remove('bg-stone-50', 'border-stone-200', 'text-slate-900');
         btnEl.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-800', 'opacity-75');
 
@@ -1399,6 +1735,10 @@
         if (ctx.mode === 'challenge') {
           ansTeam.skipTurns += 1;
           finishQuestionBanner(`❌ 挑機失敗！地主成功守住「${ctx.node.name}」，${ansTeam.name} 下回合暫停一次。`, false);
+        } else if (ctx.mode === 'claim' && !ctx.inStealMode) {
+          // Keep the answer hidden so the other teams can steal
+          finishQuestionBanner(`❌ ${ansTeam.name} 答錯！其他組可以舉手搶答（無人舉手就直接按「繼續」）`, false, true);
+          showStealPanel(ctx);
         } else {
           finishQuestionBanner(`❌ 答錯了！「${ctx.node.name}」暫時維持無人領地，請睇老師解說。`, false);
         }
@@ -1407,10 +1747,14 @@
       renderBoard();
     }
 
-    function finishQuestionBanner(text, isSuccess) {
+    function finishQuestionBanner(text, isSuccess, hideAnswer = false) {
       const ctx = state.activeQuestionCtx;
       const btns = document.querySelectorAll('.q-opt-btn');
-      if (btns[ctx.question.answer]) {
+      stopQCountdown();
+      hideRevealBar();
+      hideStealPanel();
+      document.getElementById('toggleExpBtn').classList.toggle('hidden', hideAnswer);
+      if (!hideAnswer && btns[ctx.question.answer]) {
         btns[ctx.question.answer].classList.remove('bg-stone-50', 'border-stone-200', 'text-slate-900');
         btns[ctx.question.answer].classList.add('bg-emerald-600', 'border-emerald-600', 'text-white');
       }
@@ -1438,6 +1782,7 @@
         showToast(`✈️ ${state.teams[state.currentTeamIdx].name} 獲得額外擲骰機會！`);
         renderTeams();
         renderBoard();
+        announceCurrentTeam('✈️ 額外擲骰機會！再撳空白鍵');
         return;
       }
       advanceTurn();
@@ -1455,8 +1800,23 @@
         }
       }
       document.getElementById('roundDisplay').textContent = `${state.round} / ${state.maxRounds}`;
+      const nt = state.teams[state.currentTeamIdx];
+      if (nt.skipTurns > 0) {
+        // Auto-skip: no need for the teacher to click "roll" just to be told the team is paused
+        nt.skipTurns -= 1;
+        Sound.trap();
+        addLog(`⏸️ ${nt.name} 暫停一回合，自動跳至下一組。`);
+        showTurnOverlay('⏸️', `${nt.name} 暫停一回合`, '自動跳過，下一組準備！', '#64748b');
+        state.isMoving = true;
+        renderTeams();
+        renderBoard();
+        setTimeout(() => { state.isMoving = false; advanceTurn(); }, 1700);
+        return;
+      }
       renderTeams();
       renderBoard();
+      pushTurnSnapshot();
+      announceCurrentTeam();
     }
 
     function showPodium() {
@@ -1492,6 +1852,7 @@
       state.freeClaimMode = false;
       setBanner('');
       renderBoard();
+      endFreeClaimTurnIfNeeded();
     });
 
     document.getElementById('allClassRevealAnsBtn').addEventListener('click', () => {
@@ -1504,6 +1865,7 @@
         btns[ansIdx].classList.remove('bg-stone-50', 'border-stone-200', 'text-slate-900');
         btns[ansIdx].classList.add('bg-emerald-600', 'border-emerald-600', 'text-white');
       }
+      stopQCountdown();
       const preview = document.getElementById('allClassAnsPreview');
       preview.textContent = `✅ 正確答案：(${letters[ansIdx]}) ${ctx.question.options[ansIdx]}`;
       preview.classList.remove('hidden');
@@ -1538,10 +1900,14 @@
     });
 
     document.getElementById('qCloseBtn').addEventListener('click', () => {
+      stopQCountdown();
+      hideStealPanel();
       closeModal('questionModal');
       checkAllLandsClaimed();
       finishCurrentTurn();
     });
+
+    document.getElementById('qRevealBtn').addEventListener('click', revealLockedOption);
 
     document.getElementById('zoomDiagramBtn').addEventListener('click', () => {
       document.getElementById('zoomContainer').innerHTML = document.getElementById('qDiagramContainer').innerHTML;
@@ -1561,8 +1927,9 @@
         state.extraTurnPending = true;
         finishCurrentTurn();
       } else if (res === 'free_claim_now') {
-        startFreeClaimMode(state.currentTeamIdx);
-        finishCurrentTurn();
+        // Wait for the team to pick a land before passing the turn on
+        if (startFreeClaimMode(state.currentTeamIdx)) state._freeClaimEndsTurn = true;
+        else finishCurrentTurn();
       } else {
         finishCurrentTurn();
       }
@@ -1784,6 +2151,10 @@
       updateActiveTopicBadge();
       closeModal('topicModal');
       showToast(`🚀 遊戲開始！目前溫習課題：${state.selectedTopics.join('、')}`);
+      const firstStart = !state.gameStarted;
+      state.gameStarted = true;
+      if (state.turnSnapshots.length === 0) pushTurnSnapshot();
+      if (firstStart) setTimeout(() => announceCurrentTeam(), 400);
     });
 
     // ============== CSV & Google Sheets Parser ==============
@@ -1975,14 +2346,129 @@
       state.pendingSteps = 0;
       state.branchChoices = [];
       state.freeClaimMode = false;
+      state._freeClaimEndsTurn = false;
+      state.extraTurnPending = false;
+      state.autoRerollCount = 0;
+      clearInterval(state.timerInterval);
+      state.timerRunning = false;
+      document.getElementById('timerToggleBtn').textContent = '開始';
       state.timerSeconds = 30 * 60;
       state.logs = ['🔄 新一局開始！佔領最多 DSE 地理領地即勝！'];
+      clearSave();
+      state.turnSnapshots = [];
+      state.gameStarted = true;
       document.getElementById('roundDisplay').textContent = `1 / ${state.maxRounds}`;
       setBanner('');
       updateTimerUI();
       closeModal('podiumModal');
       renderTeams();
       renderBoard();
+      pushTurnSnapshot();
+      announceCurrentTeam();
+    });
+
+    // ---------- Resume saved game ----------
+    function showResumeBarIfAny() {
+      const save = loadSave();
+      const bar = document.getElementById('resumeBar');
+      if (!save || !save.teams) return;
+      const claimed = Object.keys(save.owners || {}).length;
+      if (claimed === 0 && save.round === 1 && save.currentTeamIdx === 0) return;
+      const when = new Date(save.savedAt || Date.now()).toLocaleString('zh-HK', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      document.getElementById('resumeText').textContent =
+        `💾 發現未完成遊戲：第 ${save.round} / ${state.maxRounds} 回合 · 已佔 ${claimed} / ${TOTAL_LANDS} 塊 · 輪到 ${save.teams[save.currentTeamIdx].name}（${when} 儲存）`;
+      bar.classList.remove('hidden');
+      bar.classList.add('flex');
+    }
+    document.getElementById('resumeGameBtn').addEventListener('click', () => {
+      const save = loadSave();
+      if (!save) return;
+      applySnapshot(save);
+      if (Array.isArray(save.selectedTopics) && save.selectedTopics.length) state.selectedTopics = save.selectedTopics;
+      if (typeof save.timerSeconds === 'number') state.timerSeconds = save.timerSeconds;
+      if (typeof save.qTimeLimit === 'number') {
+        state.qTimeLimit = save.qTimeLimit;
+        document.getElementById('qTimeSelect').value = String(save.qTimeLimit);
+      }
+      state.gameStarted = true;
+      state.turnSnapshots = [snapshotGame()];
+      document.getElementById('roundDisplay').textContent = `${state.round} / ${state.maxRounds}`;
+      updateTimerUI();
+      updateActiveTopicBadge();
+      renderTeams();
+      renderBoard();
+      closeModal('topicModal');
+      addLog('💾 已載入上次未完成嘅遊戲');
+      announceCurrentTeam('▶️ 接返上次進度！');
+    });
+    document.getElementById('discardSaveBtn').addEventListener('click', () => {
+      clearSave();
+      const bar = document.getElementById('resumeBar');
+      bar.classList.add('hidden');
+      bar.classList.remove('flex');
+      showToast('已清除舊進度，請揀課題開新局');
+    });
+
+    // ---------- Header tools ----------
+    document.getElementById('qTimeSelect').addEventListener('change', (e) => {
+      state.qTimeLimit = Number(e.target.value) || 0;
+      showToast(state.qTimeLimit ? `⏱️ 每題作答時間：${state.qTimeLimit} 秒` : '⏱️ 已關閉每題倒數');
+      saveGame();
+    });
+    document.getElementById('undoTurnBtn').addEventListener('click', undoTurn);
+    document.getElementById('fullscreenBtn').addEventListener('click', toggleFullscreen);
+    document.getElementById('shortcutHelpBtn').addEventListener('click', () => openModal('shortcutModal'));
+    document.getElementById('closeShortcutBtn').addEventListener('click', () => closeModal('shortcutModal'));
+
+    // ---------- Keyboard / presenter-clicker control ----------
+    document.addEventListener('keydown', (e) => {
+      const tag = (e.target.tagName || '').toLowerCase();
+      if (['input', 'textarea', 'select'].includes(tag)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = e.key;
+      const lk = k.length === 1 ? k.toLowerCase() : k;
+      const primary = [' ', 'Enter', 'ArrowRight', 'PageDown'].includes(k);
+      if (primary || /^[a-z1-4?]$/.test(lk)) {
+        // Avoid a focused button also receiving the key (double action)
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
+      }
+      const click = (id) => { const b = document.getElementById(id); if (b && !b.disabled && !b.classList.contains('hidden')) b.click(); };
+
+      if (isOpen('shortcutModal')) { if (primary || k === 'Escape') { e.preventDefault(); closeModal('shortcutModal'); } return; }
+      if (isOpen('zoomModal')) { if (primary || k === 'Escape' || lk === 'z') { e.preventDefault(); closeModal('zoomModal'); } return; }
+      if (isOpen('topicModal') || isOpen('importModal') || isOpen('editTeamsModal') || isOpen('podiumModal')) return;
+
+      if (lk === 'f') { toggleFullscreen(); return; }
+      if (k === '?') { openModal('shortcutModal'); return; }
+
+      if (isOpen('eventModal')) { if (primary) { e.preventDefault(); click('eventCloseBtn'); } return; }
+      if (isOpen('challengeModal')) {
+        const map = { '1': 'startChallengeBtn', '2': 'skipChallengeBtn', '3': 'useOwnerShieldBtn' };
+        if (map[k]) { e.preventDefault(); click(map[k]); }
+        return;
+      }
+      if (isOpen('questionModal')) {
+        const ctx = state.activeQuestionCtx;
+        const footerOpen = !document.getElementById('qFooter').classList.contains('hidden');
+        const optIdx = { a: 0, b: 1, c: 2, d: 3, '1': 0, '2': 1, '3': 2, '4': 3 }[lk];
+        if (optIdx !== undefined && ctx && !ctx.answered && ctx.mode !== 'allclass') { e.preventDefault(); lockOption(optIdx); return; }
+        if (lk === 'e' && footerOpen) { click('toggleExpBtn'); return; }
+        if (lk === 'z' && !document.getElementById('qDiagramWrap').classList.contains('hidden')) { click('zoomDiagramBtn'); return; }
+        if (lk === 'r' && ctx && ctx.mode === 'allclass') { click('allClassRevealAnsBtn'); return; }
+        if (primary) {
+          e.preventDefault();
+          if (footerOpen) click('qCloseBtn');
+          else if (state.lockedOption !== null) revealLockedOption();
+        }
+        return;
+      }
+      // Board view
+      if (lk === 'u') { undoTurn(); return; }
+      if (primary) {
+        e.preventDefault();
+        const btn = document.getElementById('rollDiceBtn');
+        if (btn && !btn.disabled) handleRollDice();
+      }
     });
 
     window.addEventListener('resize', drawRouteLines);
@@ -1992,6 +2478,7 @@
       updateTimerUI();
       renderTopicGrid();
       updateActiveTopicBadge();
+      showResumeBarIfAny();
 
       const savedUrl = getSavedSheetUrl();
       if (savedUrl) {
